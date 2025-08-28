@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoldPro - Live Gold Prices & Investment Tools</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary: #FFD700;
+            --primary-dark: #B8860B;
+            --background-light: #FAFAFA;
+            --background-dark: #121212;
+            --card-light: #FFFFFF;
+            --card-dark: #1A1A1A;
+            --text-light: #333333;
+            --text-dark: #E0E0E0;
+            --muted-light: #666666;
+            --muted-dark: #A0A0A0;
+        }
+
+        .light {
+            --background: var(--background-light);
+            --card: var(--card-light);
+            --text: var(--text-light);
+            --muted: var(--muted-light);
+        }
+
+        .dark {
+            --background: var(--background-dark);
+            --card: var(--card-dark);
+            --text: var(--text-dark);
+            --muted: var(--muted-dark);
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .gold-gradient {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+        }
+
+        .gold-border {
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+        }
+
+        .card {
+            background-color: var(--card);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(255, 215, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 32px rgba(255, 215, 0, 0.2);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-outline {
+            border: 2px solid var(--primary);
+            background: transparent;
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: #000;
+        }
+
+        .price-card {
+            background: var(--card);
+            border: 2px solid var(--primary);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .price-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 1rem 0;
+        }
+
+        .sidebar {
+            position: sticky;
+            top: 2rem;
+            height: fit-content;
+        }
+
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .tool-card {
+            background: var(--card);
+            border: 1px solid var(--primary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tool-card:hover {
+            border-color: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--text);
+            margin: 0.5rem 0;
+        }
+
+        .select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--text);
+            margin: 0.5rem 0;
+        }
+
+        .blog-card {
+            background: var(--card);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--primary);
+        }
+
+        .blog-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .loading {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            background: var(--card);
+            border-bottom: 2px solid var(--primary);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 1rem 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 3fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .grid-3, .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                position: relative;
+                top: 0;
+            }
+        }
+    </style>
+</head>
+<body class="light">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Mock data
+        const mockGoldPrices = {
+            spot: "2048.25",
+            gram: "65.84",
+            tola: "768.47",
+            timestamp: new Date().toISOString()
+        };
+
+        const mockExchangeRates = {
+            "USD_PKR": 278.50,
+            "USD_INR": 83.12,
+            "USD_AED": 3.67,
+            "EUR_USD": 1.09,
+            "GBP_USD": 1.27,
+            "PKR_USD": 0.0036,
+            "INR_USD": 0.012,
+            "AED_USD": 0.27
+        };
+
+        const mockWeather = {
+            temperature: 28,
+            condition: "Sunny",
+            location: "Karachi, Pakistan",
+            humidity: 65,
+            wind: 12,
+            icon: "☀️"
+        };
+
+        const mockBlogPosts = [
+            {
+                id: 1,
+                title: "Gold Prices Surge Amid Federal Reserve Policy Uncertainty",
+                excerpt: "Analysis of recent gold price movements and their correlation with monetary policy decisions...",
+                author: "Sarah Mitchell",
+                category: "Market Analysis",
+                imageUrl: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&h=400&fit=crop",
+                date: "2 hours ago"
+            },
+            {
+                id: 2,
+                title: "Weekly Gold Market Outlook",
+                excerpt: "Key levels to watch in the coming week...",
+                author: "John Smith",
+                category: "Weekly Outlook",
+                imageUrl: "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=200&h=120&fit=crop",
+                date: "5 hours ago"
+            },
+            {
+                id: 3,
+                title: "Gold vs. Silver: Investment Comparison",
+                excerpt: "Which precious metal offers better returns...",
+                author: "Mike Johnson",
+                category: "Investment Guide",
+                imageUrl: "https://images.unsplash.com/photo-1610375461246-83df859d849d?w=200&h=120&fit=crop",
+                date: "1 day ago"
+            }
+        ];
+
+        // Theme Provider
+        function useTheme() {
+            const [theme, setTheme] = useState('light');
+
+            useEffect(() => {
+                const savedTheme = localStorage.getItem('theme') || 'light';
+                setTheme(savedTheme);
+                document.body.className = savedTheme;
+            }, []);
+
+            const toggleTheme = () => {
+                const newTheme = theme === 'light' ? 'dark' : 'light';
+                setTheme(newTheme);
+                document.body.className = newTheme;
+                localStorage.setItem('theme', newTheme);
+            };
+
+            return { theme, toggleTheme };
+        }
+
+        // Header Component
+        function Header({ activeTab, onTabChange }) {
+            const { theme, toggleTheme } = useTheme();
+
+            return (
+                <header className="header">
+                    <div className="container">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                                <div className="gold-gradient" style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                    💰
+                                </div>
+                                <h1 style={{ fontSize: '2rem', fontFamily: 'Playfair Display', fontWeight: 'bold', color: 'var(--primary)', margin: 0 }}>
+                                    GoldPro
+                                </h1>
+                            </div>
+
+                            <nav style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
+                                <a href="#" style={{ color: 'var(--text)', textDecoration: 'none', fontWeight: '500' }}>Home</a>
+                                <a href="#" style={{ color: 'var(--text)', textDecoration: 'none', fontWeight: '500' }}>Prices</a>
+                                <a href="#" style={{ color: 'var(--text)', textDecoration: 'none', fontWeight: '500' }}>News</a>
+                                <a href="#" style={{ color: 'var(--text)', textDecoration: 'none', fontWeight: '500' }}>Analysis</a>
+                            </nav>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                                <button
+                                    className={activeTab === 'premium' ? 'btn btn-primary' : 'btn btn-outline'}
+                                    onClick={() => onTabChange('premium')}
+                                >
+                                    Premium Tools for Free
+                                </button>
+                                <button
+                                    className={activeTab === 'gold' ? 'btn btn-primary' : 'btn btn-outline'}
+                                    onClick={() => onTabChange('gold')}
+                                >
+                                    Gold Tools
+                                </button>
+                                <button className="btn btn-outline" onClick={toggleTheme}>
+                                    {theme === 'light' ? '🌙' : '☀️'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+            );
+        }
+
+        // Live Gold Prices Component
+        function LiveGoldPrices() {
+            const [goldPrices, setGoldPrices] = useState(mockGoldPrices);
+            const [loading, setLoading] = useState(false);
+
+            useEffect(() => {
+                const interval = setInterval(() => {
+                    setGoldPrices(prev => ({
+                        ...prev,
+                        spot: (parseFloat(prev.spot) + (Math.random() - 0.5) * 10).toFixed(2),
+                        gram: (parseFloat(prev.gram) + (Math.random() - 0.5) * 0.5).toFixed(2),
+                        tola: (parseFloat(prev.tola) + (Math.random() - 0.5) * 5).toFixed(2),
+                        timestamp: new Date().toISOString()
+                    }));
+                }, 30000);
+
+                return () => clearInterval(interval);
+            }, []);
+
+            return (
+                <section style={{ margin: '2rem 0' }}>
+                    <div className="gold-gradient" style={{ borderRadius: '16px', padding: '2rem', marginBottom: '2rem' }}>
+                        <h2 style={{ fontSize: '3rem', fontFamily: 'Playfair Display', fontWeight: 'bold', textAlign: 'center', color: '#000', margin: '0 0 2rem 0' }}>
+                            Live Gold Prices
+                        </h2>
+                        <div className="grid-3">
+                            <div className="price-card">
+                                <h3 style={{ fontSize: '1.2rem', fontWeight: '600', margin: '0 0 1rem 0' }}>Gold Spot</h3>
+                                <div className="price-value">${goldPrices.spot}</div>
+                                <div style={{ color: '#10B981', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                                    📈 +$12.45 (+0.61%)
+                                </div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.5rem' }}>Per Troy Ounce</div>
+                            </div>
+
+                            <div className="price-card">
+                                <h3 style={{ fontSize: '1.2rem', fontWeight: '600', margin: '0 0 1rem 0' }}>Gold/Gram</h3>
+                                <div className="price-value">${goldPrices.gram}</div>
+                                <div style={{ color: '#10B981', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                                    📈 +$0.40 (+0.61%)
+                                </div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.5rem' }}>24K Gold</div>
+                            </div>
+
+                            <div className="price-card">
+                                <h3 style={{ fontSize: '1.2rem', fontWeight: '600', margin: '0 0 1rem 0' }}>Gold/Tola</h3>
+                                <div className="price-value">${goldPrices.tola}</div>
+                                <div style={{ color: '#10B981', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                                    📈 +$4.68 (+0.61%)
+                                </div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginTop: '0.5rem' }}>Standard Tola</div>
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginTop: '2rem' }}>
+                            {['1D', '1W', '1M', '1Y'].map(period => (
+                                <button key={period} className="btn btn-outline" style={{ padding: '0.5rem 1rem' }}>
+                                    {period}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        // Premium Tools Component
+        function PremiumTools() {
+            const tools = [
+                { icon: '📄', title: 'PDF Tools', description: 'Convert, merge, split, and compress PDF files', category: 'Document Tools' },
+                { icon: '🖼️', title: 'Image Tools', description: 'Resize, compress, convert, and edit images', category: 'Media Tools' },
+                { icon: '✍️', title: 'Text & Writing Tools', description: 'Word counter, grammar checker, text converter', category: 'Writing Tools' },
+                { icon: '💻', title: 'Developer Tools', description: 'JSON formatter, HTML minifier, regex tester', category: 'Development' },
+                { icon: '📊', title: 'SEO & Marketing Tools', description: 'Keyword checker, meta generator, analytics', category: 'Marketing' },
+                { icon: '🧮', title: 'Converters & Calculators', description: 'Currency, unit, temperature converters', category: 'Utilities' },
+                { icon: '🔐', title: 'Security & Privacy Tools', description: 'Password generator, encryption, privacy tools', category: 'Security' },
+                { icon: '🤖', title: 'AI-Powered Tools', description: 'Image generator, text summarizer, chatbot', category: 'AI Tools' },
+                { icon: '🔧', title: 'Miscellaneous Tools', description: 'QR codes, timer, weather, calendar tools', category: 'General' }
+            ];
+
+            return (
+                <section style={{ margin: '3rem 0' }}>
+                    <h2 style={{ fontSize: '2.5rem', fontFamily: 'Playfair Display', fontWeight: 'bold', color: 'var(--primary)', margin: '0 0 2rem 0' }}>
+                        Premium Tools for Free
+                    </h2>
+                    <div className="tool-grid">
+                        {tools.map((tool, index) => (
+                            <div key={index} className="tool-card">
+                                <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>{tool.icon}</div>
+                                <h3 style={{ fontSize: '1.3rem', fontWeight: '600', margin: '0 0 1rem 0' }}>{tool.title}</h3>
+                                <p style={{ color: 'var(--muted)', fontSize: '0.9rem', margin: '0 0 1rem 0' }}>{tool.description}</p>
+                                <span style={{ fontSize: '0.8rem', background: 'rgba(255, 215, 0, 0.1)', color: 'var(--primary)', padding: '0.25rem 0.75rem', borderRadius: '20px' }}>
+                                    {tool.category}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            );
+        }
+
+        // Gold Tools Component
+        function GoldTools() {
+            const [showCalculator, setShowCalculator] = useState(false);
+
+            const goldPriceTools = [
+                { icon: '📈', title: 'Live Gold Tracker', description: 'Real-time per gram, tola, ounce' },
+                { icon: '📊', title: 'Historical Chart', description: '1 week to 5 years data' },
+                { icon: '🔔', title: 'Price Alerts', description: 'Get notifications at target prices' },
+                { icon: '📊', title: 'Price Comparison', description: 'Different cities/countries' },
+                { icon: '🛡️', title: 'Silver & Platinum', description: 'Side by side comparison' }
+            ];
+
+            const investmentCalculators = [
+                { icon: '⚖️', title: 'Gold Price Calculator', description: 'Per gram/tola with live rates', action: () => setShowCalculator(true) },
+                { icon: '💎', title: 'Jewelry Calculator', description: '18K, 22K, 24K + making charges' },
+                { icon: '📊', title: 'Gold SIP Calculator', description: 'Systematic investment planning' },
+                { icon: '💰', title: 'Gold Loan EMI', description: 'Calculate loan against gold' },
+                { icon: '📈', title: 'Gold ROI Calculator', description: 'Return on investment tracking' },
+                { icon: '📊', title: 'Gold vs FD Comparison', description: 'Compare investment returns' }
+            ];
+
+            const jewelryTools = [
+                { icon: '💎', title: 'Gold Purity Checker', description: '18K, 22K, 24K conversion' },
+                { icon: '🛡️', title: 'Hallmark Guide', description: 'Hallmark symbols meaning' },
+                { icon: '⚖️', title: 'Jewelry Weight Calculator', description: 'Calculate gold weight in jewelry' },
+                { icon: '💰', title: 'Making Charges Calculator', description: 'Estimate total jewelry cost' }
+            ];
+
+            return (
+                <section style={{ margin: '3rem 0' }}>
+                    <h2 style={{ fontSize: '2.5rem', fontFamily: 'Playfair Display', fontWeight: 'bold', color: 'var(--primary)', margin: '0 0 2rem 0' }}>
+                        Gold Investment Tools
+                    </h2>
+
+                    <div style={{ marginBottom: '3rem' }}>
+                        <h3 style={{ fontSize: '1.8rem', fontWeight: '600', margin: '0 0 1.5rem 0', color: 'var(--primary)' }}>💰 Gold Price & Value Tools</h3>
+                        <div className="tool-grid">
+                            {goldPriceTools.map((tool, index) => (
+                                <div key={index} className="tool-card">
+                                    <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>{tool.icon}</div>
+                                    <h4 style={{ fontSize: '1.2rem', fontWeight: '600', margin: '0 0 0.5rem 0' }}>{tool.title}</h4>
+                                    <p style={{ color: 'var(--muted)', fontSize: '0.9rem', margin: '0' }}>{tool.description}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div style={{ marginBottom: '3rem' }}>
+                        <h3 style={{ fontSize: '1.8rem', fontWeight: '600', margin: '0 0 1.5rem 0', color: 'var(--primary)' }}>🧮 Gold Investment Calculators</h3>
+                        <div className="tool-grid">
+                            {investmentCalculators.map((tool, index) => (
+                                <div key={index} className="tool-card" onClick={tool.action}>
+                                    <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>{tool.icon}</div>
+                                    <h4 style={{ fontSize: '1.2rem', fontWeight: '600', margin: '0 0 0.5rem 0' }}>{tool.title}</h4>
+                                    <p style={{ color: 'var(--muted)', fontSize: '0.9rem', margin: '0' }}>{tool.description}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 style={{ fontSize: '1.8rem', fontWeight: '600', margin: '0 0 1.5rem 0', color: 'var(--primary)' }}>💎 Jewelry & Purity Tools</h3>
+                        <div className="tool-grid">
+                            {jewelryTools.map((tool, index) => (
+                                <div key={index} className="tool-card">
+                                    <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>{tool.icon}</div>
+                                    <h4 style={{ fontSize: '1.2rem', fontWeight: '600', margin: '0 0 0.5rem 0' }}>{tool.title}</h4>
+                                    <p style={{ color: 'var(--muted)', fontSize: '0.9rem', margin: '0' }}>{tool.description}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {showCalculator && <GoldCalculatorModal onClose={() => setShowCalculator(false)} />}
+                </section>
+            );
+        }
+
+        // Gold Calculator Modal
+        function GoldCalculatorModal({ onClose }) {
+            const [weight, setWeight] = useState('');
+            const [purity, setPurity] = useState('24K');
+            const [unit, setUnit] = useState('grams');
+            const [result, setResult] = useState('');
+
+            const calculate = () => {
+                const goldPrice = 65.84; // Current price per gram
+                const purityMultiplier = {
+                    '24K': 1,
+                    '22K': 0.916,
+                    '18K': 0.75,
+                    '14K': 0.585
+                };
+
+                const unitMultiplier = {
+                    'grams': 1,
+                    'tola': 11.66,
+                    'ounces': 31.1
+                };
+
+                const totalWeight = parseFloat(weight) * unitMultiplier[unit];
+                const pureGold = totalWeight * purityMultiplier[purity];
+                const totalValue = pureGold * goldPrice;
+
+                setResult(`$${totalValue.toFixed(2)}`);
+            };
+
+            return (
+                <div className="modal" onClick={onClose}>
+                    <div className="modal-content" onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+                            <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', margin: 0, color: 'var(--primary)' }}>Gold Price Calculator</h3>
+                            <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: 'var(--text)' }}>×</button>
+                        </div>
+
+                        <div style={{ marginBottom: '1rem' }}>
+                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Weight</label>
+                            <input
+                                type="number"
+                                className="input"
+                                value={weight}
+                                onChange={e => setWeight(e.target.value)}
+                                placeholder="Enter weight"
+                            />
+                        </div>
+
+                        <div style={{ marginBottom: '1rem' }}>
+                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Unit</label>
+                            <select className="select" value={unit} onChange={e => setUnit(e.target.value)}>
+                                <option value="grams">Grams</option>
+                                <option value="tola">Tola</option>
+                                <option value="ounces">Ounces</option>
+                            </select>
+                        </div>
+
+                        <div style={{ marginBottom: '1rem' }}>
+                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Purity</label>
+                            <select className="select" value={purity} onChange={e => setPurity(e.target.value)}>
+                                <option value="24K">24K (Pure Gold)</option>
+                                <option value="22K">22K</option>
+                                <option value="18K">18K</option>
+                                <option value="14K">14K</option>
+                            </select>
+                        </div>
+
+                        <button className="btn btn-primary" style={{ width: '100%', marginBottom: '1rem' }} onClick={calculate}>
+                            Calculate Value
+                        </button>
+
+                        {result && (
+                            <div style={{ textAlign: 'center', padding: '1rem', background: 'rgba(255, 215, 0, 0.1)', borderRadius: '8px' }}>
+                                <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--primary)' }}>
+                                    Total Value: {result}
+                                </div>
+                                <div style={{ fontSize: '0.9rem', color: 'var(--muted)', marginTop: '0.5rem' }}>
+                                    Based on current gold price of $65.84/gram
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        // Currency Converter Component
+        function CurrencyConverter() {
+            const [fromCurrency, setFromCurrency] = useState('USD');
+            const [toCurrency, setToCurrency] = useState('PKR');
+            const [fromAmount, setFromAmount] = useState('');
+            const [toAmount, setToAmount] = useState('');
+
+            const currencies = ['USD', 'EUR', 'GBP', 'PKR', 'INR', 'AED'];
+
+            const convertCurrency = () => {
+                if (!fromAmount) return;
+                const rate = mockExchangeRates[`${fromCurrency}_${toCurrency}`] || 1;
+                setToAmount((parseFloat(fromAmount) * rate).toFixed(2));
+            };
+
+            const swapCurrencies = () => {
+                setFromCurrency(toCurrency);
+                setToCurrency(fromCurrency);
+                setFromAmount(toAmount);
+                setToAmount(fromAmount);
+            };
+
+            return (
+                <div className="card" style={{ marginBottom: '2rem' }}>
+                    <h3 style={{ fontSize: '1.3rem', fontWeight: '600', margin: '0 0 1.5rem 0', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        💱 Currency Converter
+                    </h3>
+
+                    <div style={{ marginBottom: '1rem' }}>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>From</label>
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <select className="select" style={{ flex: '1' }} value={fromCurrency} onChange={e => setFromCurrency(e.target.value)}>
+                                {currencies.map(currency => (
+                                    <option key={currency} value={currency}>{currency}</option>
+                                ))}
+                            </select>
+                            <input
+                                type="number"
+                                className="input"
+                                style={{ flex: '2' }}
+                                value={fromAmount}
+                                onChange={e => setFromAmount(e.target.value)}
+                                placeholder="Amount"
+                            />
+                        </div>
+                    </div>
+
+                    <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
+                        <button className="btn btn-outline" onClick={swapCurrencies} style={{ padding: '0.5rem' }}>
+                            ⇅
+                        </button>
+                    </div>
+
+                    <div style={{ marginBottom: '1rem' }}>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>To</label>
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <select className="select" style={{ flex: '1' }} value={toCurrency} onChange={e => setToCurrency(e.target.value)}>
+                                {currencies.map(currency => (
+                                    <option key={currency} value={currency}>{currency}</option>
+                                ))}
+                            </select>
+                            <input
+                                type="number"
+                                className="input"
+                                style={{ flex: '2', background: 'var(--muted)', opacity: '0.7' }}
+                                value={toAmount}
+                                readOnly
+                                placeholder="Result"
+                            />
+                        </div>
+                    </div>
+
+                    <button className="btn btn-primary" style={{ width: '100%' }} onClick={convertCurrency}>
+                        Convert
+                    </button>
+
+                    <div style={{ textAlign: 'center', fontSize: '0.8rem', color: 'var(--muted)', marginTop: '1rem' }}>
+                        Updated: 2 mins ago
+                    </div>
+                </div>
+            );
+        }
+
+        // Weather Widget Component
+        function WeatherWidget() {
+            return (
+                <div className="card">
+                    <h3 style={{ fontSize: '1.3rem', fontWeight: '600', margin: '0 0 1.5rem 0', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        🌤️ Weather
+                    </h3>
+
+                    <div style={{ textAlign: 'center' }}>
+                        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>{mockWeather.icon}</div>
+                        <div style={{ fontSize: '2rem', fontWeight: 'bold', margin: '0.5rem 0', color: 'var(--primary)' }}>
+                            {mockWeather.temperature}°C
+                        </div>
+                        <div style={{ fontSize: '1.1rem', fontWeight: '500', marginBottom: '1rem' }}>
+                            {mockWeather.condition}
+                        </div>
+                        <div style={{ fontSize: '0.9rem', color: 'var(--muted)', marginBottom: '1.5rem' }}>
+                            📍 {mockWeather.location}
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: 'var(--muted)' }}>
+                            <div>
+                                <div>💧 Humidity</div>
+                                <div style={{ fontWeight: '500', color: 'var(--text)' }}>{mockWeather.humidity}%</div>
+                            </div>
+                            <div>
+                                <div>🌪️ Wind</div>
+                                <div style={{ fontWeight: '500', color: 'var(--text)' }}>{mockWeather.wind} km/h</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Sidebar Component
+        function Sidebar() {
+            return (
+                <aside className="sidebar">
+                    <CurrencyConverter />
+                    <WeatherWidget />
+                </aside>
+            );
+        }
+
+        // Blog Section Component
+        function BlogSection() {
+            return (
+                <section style={{ margin: '3rem 0' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+                        <h2 style={{ fontSize: '2.5rem', fontFamily: 'Playfair Display', fontWeight: 'bold', color: 'var(--primary)', margin: 0 }}>
+                            Gold Market Insights
+                        </h2>
+                        <a href="#" style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: '500', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            View All Articles →
+                        </a>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '2rem' }}>
+                        {/* Featured Article */}
+                        <div className="blog-card">
+                            <img src={mockBlogPosts[0].imageUrl} alt={mockBlogPosts[0].title} className="blog-image" />
+                            <div style={{ padding: '1.5rem' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '0.9rem', color: 'var(--muted)', marginBottom: '1rem' }}>
+                                    <span>{mockBlogPosts[0].category}</span>
+                                    <span>•</span>
+                                    <span>🕒 {mockBlogPosts[0].date}</span>
+                                </div>
+                                <h3 style={{ fontSize: '1.5rem', fontWeight: '600', margin: '0 0 1rem 0', lineHeight: '1.4' }}>
+                                    {mockBlogPosts[0].title}
+                                </h3>
+                                <p style={{ color: 'var(--muted)', fontSize: '0.95rem', lineHeight: '1.6', margin: '0 0 1.5rem 0' }}>
+                                    {mockBlogPosts[0].excerpt}
+                                </p>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                        <div style={{ width: '32px', height: '32px', background: 'var(--primary)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                            👤
+                                        </div>
+                                        <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>{mockBlogPosts[0].author}</span>
+                                    </div>
+                                    <a href="#" style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: '500' }}>
+                                        Read More
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Additional Articles */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                            {mockBlogPosts.slice(1).map(post => (
+                                <div key={post.id} className="card" style={{ padding: '1rem' }}>
+                                    <div style={{ display: 'flex', gap: '1rem' }}>
+                                        <img src={post.imageUrl} alt={post.title} style={{ width: '80px', height: '80px', borderRadius: '8px', objectFit: 'cover' }} />
+                                        <div style={{ flex: 1 }}>
+                                            <div style={{ fontSize: '0.8rem', color: 'var(--muted)', marginBottom: '0.5rem' }}>
+                                                {post.category} • {post.date}
+                                            </div>
+                                            <h4 style={{ fontSize: '1rem', fontWeight: '600', margin: '0 0 0.5rem 0', lineHeight: '1.3' }}>
+                                                {post.title}
+                                            </h4>
+                                            <p style={{ fontSize: '0.85rem', color: 'var(--muted)', margin: '0', lineHeight: '1.4' }}>
+                                                {post.excerpt}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+
+        // Footer Component
+        function Footer() {
+            return (
+                <footer style={{ background: 'var(--card)', borderTop: '2px solid var(--primary)', padding: '3rem 0 2rem 0', marginTop: '4rem' }}>
+                    <div className="container">
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '2rem', marginBottom: '2rem' }}>
+                            <div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
+                                    <div className="gold-gradient" style={{ width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                        💰
+                                    </div>
+                                    <h3 style={{ fontSize: '1.5rem', fontFamily: 'Playfair Display', fontWeight: 'bold', color: 'var(--primary)', margin: 0 }}>
+                                        GoldPro
+                                    </h3>
+                                </div>
+                                <p style={{ color: 'var(--muted)', fontSize: '0.9rem', lineHeight: '1.6' }}>
+                                    Your trusted platform for live gold prices, investment tools, and market insights. Making gold investment accessible to everyone.
+                                </p>
+                            </div>
+
+                            <div>
+                                <h4 style={{ fontSize: '1.1rem', fontWeight: '600', margin: '0 0 1rem 0', color: 'var(--primary)' }}>Quick Links</h4>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                                    <a href="#" style={{ color: 'var(--muted)', textDecoration: 'none', fontSize: '0.9rem' }}>Live Gold Prices</a>
+                                    <a href="#" style={{ color: 'var(--muted)', textDecoration: 'none', fontSize: '0.9rem' }}>Gold Calculator</a>
+                                    <a href="#" style={{ color: 'var(--muted)', textDecoration: 'none', fontSize: '0.9rem' }}>Market Analysis</a>
+                                    <a href="#" style={{ color: 'var(--muted)', textDecoration: 'none', fontSize: '0.9rem' }}>Investment Guide</a>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h4 style={{ fontSize: '1.1rem', fontWeight: '600', margin: '0 0 1rem 0', color: 'var(--primary)' }}>Tools</h4>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                                    <a href="#" style={{ color: 'var(--muted)', textDecoration: 'none', fontSize: '0.9rem' }}>Currency Converter</a>
+                                    <a href="#" style={{ color: 'var(--muted)', textDecoration: 'none', fontSize: '0.9rem' }}>Premium Tools</a>
+                                    <a href="#" style={{ color: 'var(--muted)', textDecoration: 'none', fontSize: '0.9rem' }}>Price Alerts</a>
+                                    <a href="#" style={{ color: 'var(--muted)', textDecoration: 'none', fontSize: '0.9rem' }}>ROI Calculator</a>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h4 style={{ fontSize: '1.1rem', fontWeight: '600', margin: '0 0 1rem 0', color: 'var(--primary)' }}>Connect</h4>
+                                <div style={{ display: 'flex', gap: '1rem', fontSize: '1.5rem' }}>
+                                    <a href="#" style={{ color: 'var(--muted)' }}>📧</a>
+                                    <a href="#" style={{ color: 'var(--muted)' }}>🐦</a>
+                                    <a href="#" style={{ color: 'var(--muted)' }}>📘</a>
+                                    <a href="#" style={{ color: 'var(--muted)' }}>📷</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style={{ borderTop: '1px solid var(--primary)', paddingTop: '2rem', textAlign: 'center', color: 'var(--muted)', fontSize: '0.9rem' }}>
+                            <p style={{ margin: 0 }}>© 2024 GoldPro. All rights reserved. | Built with React & Modern Web Technologies</p>
+                        </div>
+                    </div>
+                </footer>
+            );
+        }
+
+        // Main App Component
+        function App() {
+            const [activeTab, setActiveTab] = useState('gold');
+
+            return (
+                <div style={{ minHeight: '100vh' }}>
+                    <Header activeTab={activeTab} onTabChange={setActiveTab} />
+                    
+                    <div className="container" style={{ padding: '2rem 1rem' }}>
+                        <div className="grid-2">
+                            <main>
+                                <LiveGoldPrices />
+                                {activeTab === 'premium' ? <PremiumTools /> : <GoldTools />}
+                                <BlogSection />
+                            </main>
+                            <Sidebar />
+                        </div>
+                    </div>
+
+                    <Footer />
+                </div>
+            );
+        }
+
+        // Render the app
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
